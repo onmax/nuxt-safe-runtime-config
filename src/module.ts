@@ -9,7 +9,7 @@ import { version } from '../package.json'
 import { compileEnvSchema } from './env-schema/nuxt'
 import { parseEnvSchema } from './env-schema/profile'
 import { createEnvSchemaValidator } from './env-schema/standard'
-import { registerEnvSchemaPaths, registerNativeSchema, supportsNativeSchemas } from './native-schema'
+import { enforcesModuleSchemas, registerEnvSchemaPaths, registerNativeSchema, supportsNativeSchemas } from './native-schema'
 import safeRuntimeConfigNitroModule, { resolveRuntimeConfigImport } from './nitro'
 import { createRuntimeValidationArtifacts, resolveValidationOptions } from './validation'
 
@@ -17,13 +17,31 @@ export type { ErrorBehavior, ModuleOptions, SchemaSource, ValidationOptions } fr
 
 const logger = useLogger('safe-runtime-config')
 
-function explainNuxt5(nuxt: Nuxt): void {
-  if (Number.parseInt(getNuxtVersion(nuxt), 10) < 5)
+const postUrl = 'https://nuxt-safe-runtime-config.onmax.me/blog/deprecating-nuxt-safe-runtime-config'
+
+// The same minimum as `migrate`: a 4.7.0 prerelease or nightly sorts below 4.7.0.
+function supportsRuntimeConfigSchemas(nuxtVersion: string): boolean {
+  const [core = '', prerelease] = nuxtVersion.split('+')[0]!.split('-')
+  const [major = 0, minor = 0, patch = 0] = core.split('.').map(part => Number.parseInt(part, 10))
+  if (major !== 4)
+    return major > 4
+  if (minor !== 7)
+    return minor > 7
+  return patch > 0 || prerelease === undefined
+}
+
+export function deprecationMessage(): string {
+  return `nuxt-safe-runtime-config is deprecated: Nuxt 4.7 checks runtimeConfig schemas itself. Run \`npx nuxt-safe-runtime-config@latest migrate\`. ${postUrl}`
+}
+
+let warnedDeprecation = false
+
+function warnDeprecated(nuxt: Nuxt): void {
+  // Before 4.7 Nuxt has no schema to migrate to, so the module still has a job there.
+  if (!supportsRuntimeConfigSchemas(getNuxtVersion(nuxt)))
     return
-  logger.info([
-    'Nuxt 5 checks runtimeConfig schemas itself. This module adds the checks Nuxt skips: formats, ranges, patterns, refinements and transforms.',
-    'To move secrets out of runtime config, see @vite-hub/env: https://nuxt-safe-runtime-config.onmax.me/guide/nuxt-5',
-  ].join('\n'))
+  warnedDeprecation = true
+  logger.warn(deprecationMessage())
 }
 
 // Nuxt 4.7 builds with Nitro 3 when the app installs `nitro`; older Nuxt versions don't set `_nitroMajor`.
@@ -81,9 +99,12 @@ export default defineNuxtModule<ModuleOptions>({
     jsonSchemaTarget: 'draft-2020-12',
     onError: 'throw',
   },
-  onInstall: explainNuxt5,
-  onUpgrade: explainNuxt5,
+  onInstall: warnDeprecated,
+  onUpgrade: warnDeprecated,
   async setup(options, nuxt) {
+    // Nuxt restarts in the same process when nuxt.config changes; one warning per process is enough.
+    if (!warnedDeprecation)
+      warnDeprecated(nuxt)
     const resolver = createResolver(import.meta.url)
     const rootRequire = createRequire(join(nuxt.options.rootDir, 'package.json'))
     const nuxtPackage = rootRequire.resolve('nuxt/package.json')
@@ -131,7 +152,7 @@ export default defineNuxtModule<ModuleOptions>({
     if (!artifacts)
       return
 
-    if (!envSchemaSource && supportsNativeSchemas(nuxt)) {
+    if (!envSchemaSource && enforcesModuleSchemas(nuxt)) {
       const rejected = await registerNativeSchema(nuxtPackage, validationOptions.$schema!, validationOptions)
       if (rejected)
         logger.info(`Nuxt can't use this schema for useRuntimeConfig(), so only useSafeRuntimeConfig() is typed from it: ${rejected}`)
