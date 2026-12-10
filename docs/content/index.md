@@ -45,18 +45,18 @@ That was most of this module's job. It gets no new features, and the [last relea
 There are two ways off the module, and each has a codemod.
 
 - **Nuxt runtime config**, the rest of this page. Your schema moves into `runtimeConfig` as you wrote it, and the module goes away with nothing in its place. Start here unless you need something from the next list.
-- **[ViteHub Env](/guide/migrate-to-vitehub-env)** replaces runtime config instead of checking it. It reads a `.env.example` as the schema, keeps secrets redacted until you call `.unseal()`, and gives server and app code the same API in Nuxt, Vite and Nitro apps. It needs Nuxt 5 or Nitro 3, and adds `vite-hub` to your dependencies.
+- **[ViteHub Env](/guide/migrate-to-vitehub-env)** replaces runtime config instead of checking it. It reads a `.env.example` as the schema, keeps secrets redacted until you call `.unseal()`, and gives server and app code the same API in Nuxt, Vite and Nitro apps. The migration adds `vite-hub` and requires Nitro 3; Nuxt 4.7 apps can use the `nitro` package without upgrading to Nuxt 5. Check the [prerequisites](/guide/migrate-to-vitehub-env#before-you-start) before running its codemod.
 
 | | Nuxt runtime config | ViteHub Env |
 | --- | --- | --- |
-| Codemod | `npx nuxt-safe-runtime-config@latest migrate` | `npx @vite-hub/codemods nuxt-safe-runtime-config` |
-| Needs | Nuxt 4.7 | Nuxt 5 and Node.js 24.15 |
-| New dependency | None (`@valibot/to-json-schema` for Valibot) | `vite-hub` |
-| Your schema | Stays as written, in `runtimeConfig` | Becomes one Env declaration per value |
+| Codemod | `npx nuxt-safe-runtime-config@latest migrate` | `npx @vite-hub/codemods@latest nuxt-safe-runtime-config` |
+| Needs | Nuxt 4.7 | Nitro 3: Nuxt 4.7 with `nitro`, Nuxt 5, or standalone Nitro with Vite; Node.js 24.15+ to run the migrated app |
+| New dependency | None (`@valibot/to-json-schema` for Valibot) | `vite-hub` (`nitro` on Nuxt 4.7 if needed) |
+| Your schema | Stays as written, in `runtimeConfig` | Moves to per-field Env declarations. The report flags dropped checks and fields left in `runtimeConfig` |
 | Read the config with | `useRuntimeConfig()` | `useServerEnv(event)`, `usePublicEnv()` |
 | `.env.example` as the schema | No | Yes |
 | Secrets | Plain strings | `SecretEnv`, redacted until `.unseal()` |
-| Nitro without Nuxt | No | Nitro 3 with Vite, by hand |
+| Nitro without Nuxt | No | [Codemod for Nitro 3](/guide/migrate-to-vitehub-env#a-nitro-app) |
 | `NUXT_PUBLIC_*` overrides | When the server starts | At build time |
 
 ## Run the codemod
@@ -157,8 +157,8 @@ The codemod stops before it changes a file when the app needs something Nuxt doe
 | The app uses | Go to |
 | --- | --- |
 | Nuxt below 4.7 | `npx nuxt upgrade`, then run the codemod again |
-| `envSchema` (a `.env.example` as the schema) | [ViteHub Env](/guide/migrate-to-vitehub-env), which needs Nuxt 5. Nuxt can't read `.env.example`, and Env keeps the file as it is. If you can't move to Nuxt 5 yet and don't need `.env.example` as the schema, write the schema by hand on 4.7: see [`envSchema` by hand](#envschema-by-hand). Otherwise stay on the module |
-| `nuxt-safe-runtime-config/nitro`, in a Nitro app without Nuxt | [ViteHub Env](https://vitehub.dev/docs/getting-started/installation), which needs Nitro 3 with Vite. Nitro has no runtime config schemas. The Nuxt codemods don't cover these apps |
+| `envSchema` (a `.env.example` as the schema) | [ViteHub Env](/guide/migrate-to-vitehub-env) can keep the file as the schema. Nuxt runtime config can't read it directly. If you don't need `.env.example` as the schema, see [`envSchema` by hand](#envschema-by-hand) to write a Nuxt runtime config schema instead |
+| `nuxt-safe-runtime-config/nitro`, in a Nitro app without Nuxt | [Migrate a Nitro 3 app to ViteHub Env](/guide/migrate-to-vitehub-env#a-nitro-app). Nitro has no runtime config schemas, and the Nuxt runtime config codemod doesn't cover these apps |
 | Transforms, such as Zod's `.transform()` or Valibot's `v.transform()` and `v.trim()` | Pin `nuxt-safe-runtime-config@0.5.0`, which keeps working, or move each transform to where the value is read and run the codemod again |
 | Asynchronous checks | Nuxt validates synchronously. Move the check to where the value is used, then run the codemod again |
 | A `nuxt.config.ts` or schema it can't edit safely | [Do it by hand](#doing-it-by-hand) |
@@ -184,8 +184,8 @@ Nuxt checks types, required values, enums and unions. Some things the module did
 | URL formats, min/max, patterns, `.refine()` | Yes | No, the codemod reports them |
 | Transforms | Yes | No, the schema can't move |
 | `onError: 'warn' \| 'ignore'` | Yes | No. A schema in `nuxt.config.ts` always stops the server |
-| `envSchema` from `.env.example` | Yes (experimental) | No, see [ViteHub Env](/guide/migrate-to-vitehub-env) on Nuxt 5 |
-| Nitro without Nuxt (`/nitro`) | Yes | No, see [ViteHub Env](https://vitehub.dev/docs/getting-started/installation) on Nitro 3 |
+| `envSchema` from `.env.example` | Yes (experimental) | No, see [ViteHub Env](/guide/migrate-to-vitehub-env) |
+| Nitro without Nuxt (`/nitro`) | Yes | No, see [ViteHub Env on Nitro 3](/guide/migrate-to-vitehub-env#a-nitro-app) |
 
 ## Doing it by hand
 
