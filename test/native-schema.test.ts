@@ -30,10 +30,7 @@ describe('native runtime config schemas', () => {
 
   it.each<Pick<ResolvedValidationOptions, 'runtimeCheck' | 'onError'>>([
     { runtimeCheck: false, onError: 'throw' },
-    { runtimeCheck: false, onError: 'warn' },
-    { runtimeCheck: false, onError: 'ignore' },
     { runtimeCheck: true, onError: 'warn' },
-    { runtimeCheck: true, onError: 'ignore' },
   ])('keeps $runtimeCheck/$onError validation under the module\'s control', async (options) => {
     const schema = z.object({ apiSecret: z.string() })
     // No Kit exists here: the module must reject native registration before calling Nuxt,

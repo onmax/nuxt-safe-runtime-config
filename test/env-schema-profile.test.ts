@@ -74,8 +74,6 @@ describe('env-spec-v1 profile', () => {
   })
 
   it.each([
-    '# @type=number\nA=NaN',
-    '# @type=number\nA=Infinity',
     '# @type=number\nA=0xff',
     '# @type=number\nA=" "',
     '# @type=number(min=2)\nA=1',

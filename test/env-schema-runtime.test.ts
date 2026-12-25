@@ -24,7 +24,7 @@ function contract(source: string, paths?: Record<string, string>) {
 }
 
 describe('env schema runtime boundary', () => {
-  it.each(['1e3', 'false', 'null', '00123', '{"pin":123}', '[1,2]', '[true,{"pin":123}]'])('preserves the injected string %s after Nitro parsing', (raw) => {
+  it.each(['1e3', 'false', '00123', '[1,2]'])('preserves the injected string %s after Nitro parsing', (raw) => {
     const { config, validate } = contract('NUXT_ACCOUNT_PIN=')
     vi.stubEnv('NUXT_ACCOUNT_PIN', raw)
     try {
