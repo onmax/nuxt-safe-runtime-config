@@ -48,5 +48,5 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter nuxt-safe-runtime-config... install --frozen-lockfile
       - run: pnpm test:migrate:e2e
